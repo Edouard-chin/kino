@@ -15,6 +15,33 @@ pub fn gvl_release_count() -> u64 {
     GVL_RELEASES.load(Ordering::Relaxed)
 }
 
+// INSTRUMENTATION: time (ns) + count spent acquiring shared per-request locks,
+// to find which one contends under many worker Ractors.
+pub struct LockStat {
+    ns: AtomicU64,
+    n: AtomicU64,
+}
+impl LockStat {
+    const fn new() -> Self { Self { ns: AtomicU64::new(0), n: AtomicU64::new(0) } }
+    #[inline]
+    pub fn record(&self, ns: u64) {
+        self.ns.fetch_add(ns, Ordering::Relaxed);
+        self.n.fetch_add(1, Ordering::Relaxed);
+    }
+}
+pub static LK_HOSTS: LockStat = LockStat::new();
+pub static LK_ADDRS: LockStat = LockStat::new();
+pub static LK_REGISTRY: LockStat = LockStat::new();
+pub static LK_SLOT_CURRENT: LockStat = LockStat::new();
+
+// (hosts_ms, hosts_n, addrs_ms, addrs_n, registry_ms, registry_n, slot_ms, slot_n)
+pub fn gvl_lock_stats() -> (f64, u64, f64, u64, f64, u64, f64, u64) {
+    let ms = |s: &LockStat| s.ns.load(Ordering::Relaxed) as f64 / 1e6;
+    let n = |s: &LockStat| s.n.load(Ordering::Relaxed);
+    (ms(&LK_HOSTS), n(&LK_HOSTS), ms(&LK_ADDRS), n(&LK_ADDRS),
+     ms(&LK_REGISTRY), n(&LK_REGISTRY), ms(&LK_SLOT_CURRENT), n(&LK_SLOT_CURRENT))
+}
+
 /// An unblock function: called by the Ruby VM from another thread when it
 /// needs to interrupt the blocking region (Thread#kill, VM shutdown, ...).
 /// Implementations must be async-signal-safe in spirit: no locks, no Ruby

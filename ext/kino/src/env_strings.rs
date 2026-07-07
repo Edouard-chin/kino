@@ -247,7 +247,9 @@ pub fn set_host_env(
     make: impl FnOnce() -> (String, u16),
 ) -> Result<(), magnus::Error> {
     let s = get();
+    let __t = std::time::Instant::now();
     let mut hosts = s.hosts.lock();
+    crate::gvl::LK_HOSTS.record(__t.elapsed().as_nanos() as u64);
     let (name, port) = match hosts.get(host) {
         Some((name, port)) => (name.get(), port.get()),
         None => {
@@ -270,7 +272,9 @@ pub fn set_host_env(
 /// contract as set_host_env.
 pub fn set_addr_env(ruby: &Ruby, env: magnus::RHash, ip: IpAddr) -> Result<(), magnus::Error> {
     let s = get();
+    let __t = std::time::Instant::now();
     let mut addrs = s.addrs.lock();
+    crate::gvl::LK_ADDRS.record(__t.elapsed().as_nanos() as u64);
     let value = match addrs.get(&ip) {
         Some(cached) => cached.get(),
         None => {

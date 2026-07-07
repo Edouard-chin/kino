@@ -121,7 +121,10 @@ pub fn get(ruby: &magnus::Ruby, id: u64) -> Result<Arc<ServerInner>, magnus::Err
 /// Tolerant lookup for lifecycle paths: a worker waking up after teardown
 /// must see "server gone" as a clean shutdown signal, not an exception.
 pub fn try_get(id: u64) -> Option<Arc<ServerInner>> {
-    registry().read().get(&id).cloned()
+    let __t = std::time::Instant::now();
+    let g = registry().read();
+    crate::gvl::LK_REGISTRY.record(__t.elapsed().as_nanos() as u64);
+    g.get(&id).cloned()
 }
 
 impl ServerInner {

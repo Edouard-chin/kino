@@ -114,7 +114,12 @@ fn admit(
     mut ctx: BoxedCtx,
 ) -> Result<RHash, Error> {
     server.served.fetch_add(1, Ordering::Relaxed);
-    slot.current.lock().push(Arc::downgrade(&ctx.responder));
+    {
+        let __t = std::time::Instant::now();
+        let mut __cur = slot.current.lock();
+        crate::gvl::LK_SLOT_CURRENT.record(__t.elapsed().as_nanos() as u64);
+        __cur.push(Arc::downgrade(&ctx.responder));
+    }
     // Wire the slot into the request so blocked body reads/writes are
     // interruptible the same way the queue pop is.
     ctx.slot = Some(slot.clone());
