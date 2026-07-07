@@ -12,7 +12,10 @@ crate-type = ["cdylib", "rlib"]
 
 
 [dependencies]
-magnus = { version = "0.8.2", features = ["rb-sys"] }
+# Ruby 4.1 changed rb_data_type_t (added handle_weak_references, reserved 1->7).
+# magnus fixed it on main (cfg(ruby_gte_4_1)) but 0.9 is not on crates.io yet,
+# so pin git main until it ships. See writebook doc/kino-experiment.md.
+magnus = { git = "https://github.com/matsadler/magnus", rev = "4e46772050e47cd6cd988fa935263cc5c583e388", features = ["rb-sys"] }
 rb-sys = { version = "0.9", features = ["stable-api-compiled-fallback"] }
 flume = "0.11"
 parking_lot = "0.12"
