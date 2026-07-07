@@ -6,6 +6,14 @@
 //! in the same ractor keep running and the VM can interrupt us via the UBF.
 
 use std::ffi::c_void;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+// INSTRUMENTATION: counts every GVL release (the single choke point all blocking
+// crossings funnel through). Read from Ruby via Kino::Native.gvl_release_count.
+pub static GVL_RELEASES: AtomicU64 = AtomicU64::new(0);
+pub fn gvl_release_count() -> u64 {
+    GVL_RELEASES.load(Ordering::Relaxed)
+}
 
 /// An unblock function: called by the Ruby VM from another thread when it
 /// needs to interrupt the blocking region (Thread#kill, VM shutdown, ...).
@@ -36,6 +44,7 @@ pub fn without_gvl<F, R>(f: F, ubf: Option<Ubf>) -> R
 where
     F: FnOnce() -> R,
 {
+    GVL_RELEASES.fetch_add(1, Ordering::Relaxed); // INSTRUMENTATION
     let mut slot: (Option<F>, Option<R>) = (Some(f), None);
     let (ubf_func, ubf_data) = match ubf {
         Some(u) => (Some(u.func), u.data),

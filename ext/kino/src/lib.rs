@@ -38,6 +38,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("stop_accepting", function!(server::stop_accepting, 1))?;
     native.define_singleton_method("close_queue", function!(server::close_queue, 1))?;
     native.define_singleton_method("queue_stats", function!(server::queue_stats, 1))?;
+    native.define_singleton_method("gvl_release_count", function!(gvl::gvl_release_count, 0))?; // INSTRUMENTATION
     native.define_singleton_method("server_stats", function!(server::server_stats, 1))?;
     native.define_singleton_method("abort_inflight", function!(server::abort_inflight, 2))?;
     native.define_singleton_method(
